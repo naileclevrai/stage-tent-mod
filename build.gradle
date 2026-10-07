@@ -21,6 +21,10 @@ minecraft {
         configureEach {
             workingDirectory project.file('run')
             property 'forge.logging.console.level', 'debug'
+            // Production mods in run/mods (Immersive Vehicles) ship SRG mixin targets.
+            // The dev game uses official names, so Mixin has to translate the refmap.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', project.file('build/createSrgToMcp/output.srg').absolutePath
             mods {
                 "${mod_id}" {
                     source sourceSets.main

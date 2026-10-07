@@ -1,0 +1,211 @@
+{
+  "motorized": {
+    "isTrailer": true,
+    "emptyMass": 2400,
+    "brakingFactor": 0.8,
+    "dragCoefficient": 0.7,
+    "litVariable": "headlight",
+    "panel": "mts:default_car",
+    "hookupVariables": [
+      "headlight",
+      "runninglight",
+      "leftindicator",
+      "rightindicator"
+    ]
+  },
+  "parts": [
+    {
+      "pos": [
+        2.64,
+        0.76,
+        -1.34
+      ],
+      "isPermanent": true,
+      "minValue": 0.7,
+      "maxValue": 0.9,
+      "defaultPart": "stagetents:stage_wheel",
+      "types": [
+        "ground_wheel"
+      ],
+      "groundDevicePosition": "rear_left"
+    },
+    {
+      "pos": [
+        -2.64,
+        0.76,
+        -1.34
+      ],
+      "isPermanent": true,
+      "minValue": 0.7,
+      "maxValue": 0.9,
+      "defaultPart": "stagetents:stage_wheel",
+      "types": [
+        "ground_wheel"
+      ],
+      "rot": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "isMirrored": true,
+      "groundDevicePosition": "rear_right"
+    },
+    {
+      "pos": [
+        2.64,
+        0.76,
+        1.34
+      ],
+      "isPermanent": true,
+      "minValue": 0.7,
+      "maxValue": 0.9,
+      "defaultPart": "stagetents:stage_wheel",
+      "types": [
+        "ground_wheel"
+      ]
+    },
+    {
+      "pos": [
+        -2.64,
+        0.76,
+        1.34
+      ],
+      "isPermanent": true,
+      "minValue": 0.7,
+      "maxValue": 0.9,
+      "defaultPart": "stagetents:stage_wheel",
+      "types": [
+        "ground_wheel"
+      ],
+      "rot": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "isMirrored": true
+    },
+    {
+      "pos": [
+        0.6,
+        0.28,
+        10.96
+      ],
+      "groundDevicePosition": "front_center",
+      "isPermanent": true,
+      "minValue": 0.7,
+      "maxValue": 0.9,
+      "defaultPart": "stagetents:stage_jockey",
+      "types": [
+        "ground_wheel"
+      ]
+    }
+  ],
+  "collisionGroups": [
+    {
+      "collisionTypes": [
+        "block",
+        "entity",
+        "vehicle",
+        "attack",
+        "click"
+      ],
+      "collisions": [
+        {
+          "pos": [
+            0.0,
+            3.08,
+            -5.86
+          ],
+          "width": 7.2,
+          "height": 6.17
+        },
+        {
+          "pos": [
+            0.0,
+            3.08,
+            -1.44
+          ],
+          "width": 7.2,
+          "height": 6.17
+        },
+        {
+          "pos": [
+            0.0,
+            3.08,
+            2.98
+          ],
+          "width": 7.2,
+          "height": 6.17
+        },
+        {
+          "pos": [
+            0.0,
+            3.08,
+            7.4
+          ],
+          "width": 7.2,
+          "height": 6.17
+        },
+        {
+          "pos": [
+            0.0,
+            0.7,
+            11.82
+          ],
+          "width": 0.7,
+          "height": 0.9
+        }
+      ]
+    }
+  ],
+  "connectionGroups": [
+    {
+      "groupName": "HOOKUP",
+      "isHookup": true,
+      "connections": [
+        {
+          "type": "tow_bumper",
+          "pos": [
+            0.0,
+            1.0,
+            12.19
+          ],
+          "distance": 2.5
+        },
+        {
+          "type": "tow_bumper_heavy",
+          "pos": [
+            0.05,
+            1.12,
+            12.19
+          ],
+          "distance": 2.5
+        }
+      ]
+    }
+  ],
+  "definitions": [
+    {
+      "subName": "",
+      "name": "Opus 4200",
+      "description": "La scène repliée. Le timon est à l'avant.",
+      "extraMaterialLists": [
+        []
+      ]
+    }
+  ],
+  "rendering": {
+    "modelType": "obj"
+  },
+  "general": {
+    "name": "Opus 4200",
+    "description": "Opus 4200 repliée sur ses roues. S'attelle avec un crochet tow_bumper ou tow_bumper_heavy.",
+    "health": 150,
+    "materialLists": [
+      [
+        "minecraft:iron_ingot:16",
+        "minecraft:oak_planks:8"
+      ]
+    ]
+  }
+}

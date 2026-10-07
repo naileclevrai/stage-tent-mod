@@ -1,0 +1,56 @@
+{
+  "generic": {
+    "type": "ground_wheel",
+    "width": 0.52,
+    "height": 1.46,
+    "mass": 35,
+    "movementAnimations": [
+      {
+        "animationType": "rotation",
+        "variable": "ground_rotation",
+        "centerPoint": [0.0, 0.0, 0.0],
+        "axis": [1.0, 0.0, 0.0]
+      }
+    ]
+  },
+  "ground": {
+    "isWheel": true,
+    "width": 0.52,
+    "height": 1.46,
+    "flatHeight": 0.55,
+    "climbHeight": 1.0,
+    "motiveFriction": 0.7,
+    "lateralFriction": 0.85,
+    "wetFrictionPenalty": -0.05,
+    "frictionModifiers": {
+      "ice": -0.23,
+      "snow": -0.2,
+      "sand": -0.17,
+      "gravel": -0.07,
+      "clay": -0.2,
+      "grass": -0.07,
+      "dirt": -0.15,
+      "metal": 0.1,
+      "stone": 0.1,
+      "glass": -0.1,
+      "wood": -0.05
+    }
+  },
+  "definitions": [
+    {
+      "subName": "",
+      "name": "Roue de remorque",
+      "extraMaterialLists": [[]]
+    }
+  ],
+  "rendering": {
+    "modelType": "obj"
+  },
+  "general": {
+    "name": "Roue de remorque",
+    "health": 40,
+    "materialLists": [
+      ["minecraft:iron_ingot:4"]
+    ]
+  }
+}
