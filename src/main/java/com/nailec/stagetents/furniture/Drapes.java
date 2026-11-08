@@ -66,6 +66,30 @@ public final class Drapes {
         return List.copyOf(out);
     }
 
+    /** How far up or down a neighbouring run still counts as joined: a full-length curtain hangs 12 blocks. */
+    private static final int JOIN_RANGE = 16;
+
+    /**
+     * Bit 1: the column left of the run holds the same drape, facing the same way, at another height. Bit 2: the
+     * same on the right. Those runs hang side by side, so their facing edges are drawn to meet.
+     */
+    static int joins(Level level, List<BlockPos> run, BlockState state) {
+        if (run.isEmpty()) return 0;
+        Direction facing = state.getValue(FurnitureBlock.FACING);
+        Block block = state.getBlock();
+        int out = 0;
+        if (column(level, run.get(0).relative(facing.getCounterClockWise()), block, facing)) out |= 1;
+        if (column(level, run.get(run.size() - 1).relative(facing.getClockWise()), block, facing)) out |= 2;
+        return out;
+    }
+
+    private static boolean column(Level level, BlockPos side, Block block, Direction facing) {
+        for (int dy = 1; dy <= JOIN_RANGE; dy++) {
+            if (continues(level, side.above(dy), block, facing) || continues(level, side.below(dy), block, facing)) return true;
+        }
+        return false;
+    }
+
     private static boolean continues(Level level, BlockPos pos, Block block, Direction facing) {
         BlockState other = level.getBlockState(pos);
         return other.getBlock() == block && other.getValue(FurnitureBlock.FACING) == facing;

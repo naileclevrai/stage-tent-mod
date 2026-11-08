@@ -11,6 +11,8 @@
 - The curtain keeps its drop, opening and mode in its block entity. It goes from 311,040 block states to 256.
   Curtains in existing worlds keep their settings: they are migrated when their chunk loads.
 - A curtain block added to a run takes the settings of its neighbour.
+- Curtains, border curtains and leg curtains hung side by side at different heights now meet without a slit:
+  the facing edges stay still in the wind and tuck under each other.
 
 ## 1.1.0
 

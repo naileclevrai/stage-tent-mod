@@ -58,6 +58,12 @@ public class DrapeRenderer implements BlockEntityRenderer<DrapeBlockEntity> {
     private static final float PIPE_R = 0.035F;
     /** The back of the cloth is the front shifted straight back by this much. */
     private static final float BACK = 0.012F;
+    /**
+     * A joined edge reaches this far under its neighbour, so the seam has no crack between rows that do not line up.
+     * The left edge sits a little behind and the right edge a little in front, so the two flaps never z-fight.
+     */
+    private static final float JOIN_LAP = 0.04F;
+    private static final float JOIN_DZ = 0.012F;
     /** Ticks between light refreshes of a cached mesh. */
     private static final int LIGHT_EVERY = 10;
     /** Shown parting and tie, eased toward the block setting. Keyed by the start of the run. */
@@ -121,7 +127,7 @@ public class DrapeRenderer implements BlockEntityRenderer<DrapeBlockEntity> {
             part = shown.part;
             tie = shown.tie;
         }
-        int settings = curtain ? (src.drop() << 8) | (src.open() << 4) | src.mode().ordinal() : 0;
+        int settings = (be.joins() << 16) | (curtain ? (src.drop() << 8) | (src.open() << 4) | src.mode().ordinal() : 0);
         Mesh mesh = mesh(level, key, run, state, settings, part, tie, gameTime);
 
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
@@ -152,7 +158,7 @@ public class DrapeRenderer implements BlockEntityRenderer<DrapeBlockEntity> {
         Mesh m = MESHES.get(key);
         if (m == null || m.level != level || m.size != run.size() || m.state != shape || m.settings != settings
                 || m.part != part || m.tie != tie) {
-            m = build(level, run.get(0), run.size(), state, settings >> 8, part, tie);
+            m = build(level, run.get(0), run.size(), state, (settings >> 8) & 0xFF, settings >> 16, part, tie);
             m.state = shape;
             m.settings = settings;
             MESHES.put(key, m);
@@ -361,7 +367,8 @@ public class DrapeRenderer implements BlockEntityRenderer<DrapeBlockEntity> {
     // ------------------------------------------------------------------------------------------------------------
     // Building (same cloth as before, now in run-start coordinates: x runs 0 to size)
 
-    private static Mesh build(Level level, BlockPos start, int size, BlockState state, int curtainDrop, float part, float tie) {
+    /** @param joins bit 1 and 2: a run of the same drape hangs beside the left or right end at another height */
+    private static Mesh build(Level level, BlockPos start, int size, BlockState state, int curtainDrop, int joins, float part, float tie) {
         Direction facing = state.getValue(FurnitureBlock.FACING);
         boolean frise = state.getBlock() instanceof FriseBlock;
         boolean curtain = state.getBlock() instanceof CurtainBlock;
@@ -379,14 +386,14 @@ public class DrapeRenderer implements BlockEntityRenderer<DrapeBlockEntity> {
         if (curtain) {
             float drop = CurtainBlock.length(curtainDrop);
             hem = PIPE_Y - PIPE_R - drop;
-            curtain(b, wool, x0, x1, rgb, part, tie, drop);
+            curtain(b, wool, x0, x1, rgb, part, tie, drop, joins);
         } else if (frise) {
             float drop = FriseBlock.length(state.getValue(FriseBlock.DROP));
             hem = pipeY - PIPE_R - drop;
-            cloth(b, wool, x0, x1, pipeY - PIPE_R, hem, 0.14F, true, rgb, true);
+            cloth(b, wool, x0, x1, pipeY - PIPE_R, hem, 0.14F, true, rgb, true, joins);
         } else {
             hem = 0.02F;
-            cloth(b, wool, x0, x1, pipeY - PIPE_R, hem, 0.24F, false, rgb, false);
+            cloth(b, wool, x0, x1, pipeY - PIPE_R, hem, 0.24F, false, rgb, false, joins);
         }
         pipe(b, iron, x0 - 0.04F, x1 + 0.04F, pipeY);
         Mesh m = b.finish(size);
@@ -401,7 +408,7 @@ public class DrapeRenderer implements BlockEntityRenderer<DrapeBlockEntity> {
      * @param scallop frise hem waves; a pendrillon keeps an almost straight hem
      */
     private static void cloth(Build b, TextureAtlasSprite sprite, float x0, float x1, float top, float hem, float head,
-                              boolean scallop, float[] rgb, boolean border) {
+                              boolean scallop, float[] rgb, boolean border, int joins) {
         int span = Math.max(1, Math.round(x1 - x0));
         int cols = span * 8;
         float spanY = Math.max(0.2F, top - hem - head);
@@ -430,16 +437,16 @@ public class DrapeRenderer implements BlockEntityRenderer<DrapeBlockEntity> {
                 float open = clamp((fromPipe - head * 0.35F) / Math.max(0.2F, top - hem), 0, 1);
                 float z = Z + pleat * (0.015F + 0.07F * open) + gather * 0.04F * inHead * (1F - inHead) * 4F;
                 // sin(w t + 1.3 x) = sin(w t) cos(1.3 x) + cos(w t) sin(1.3 x)
-                float k = windAmp * open;
+                float k = windAmp * open * joinCalm(x - x0, x1 - x, joins);
                 if (scallop) y += (float) Math.sin(x * (Math.PI * 2 / 0.5)) * 0.055F * open * open;
                 if (r == 0) {
                     y = top;
                     z = Z;
                     k = 0;
                 }
-                xs[c][r] = x;
+                xs[c][r] = x + overlap(c, cols, joins);
                 ys[c][r] = y;
-                zs[c][r] = z;
+                zs[c][r] = z + overlapZ(c, cols, joins);
                 sa[c][r] = k * windCos;
                 sb[c][r] = k * windSin;
                 float ridge = 0.5F + 0.5F * (float) Math.cos(x * (Math.PI * 2 / 0.2));
@@ -485,18 +492,18 @@ public class DrapeRenderer implements BlockEntityRenderer<DrapeBlockEntity> {
      * Two panels on one pipe. {@code part} slides them apart along the track. {@code tie} pulls each one
      * back into a rope, and a swagged valance grows across the opening.
      */
-    private static void curtain(Build b, TextureAtlasSprite wool, float x0, float x1, float[] rgb, float part, float tie, float drop) {
+    private static void curtain(Build b, TextureAtlasSprite wool, float x0, float x1, float[] rgb, float part, float tie, float drop, int joins) {
         float top = PIPE_Y - PIPE_R;
         float hem = top - drop;
         int span = Math.max(1, Math.round(x1 - x0));
         float half = span * 0.5F;
         float parted = CurtainBlock.partedStack(span, part);
         float budget = CurtainBlock.tiedBudget(span);
-        panel(b, wool, x0, x1, top, hem, rgb, true, part, tie, half, parted, budget, 1F, 0F, 1F);
-        panel(b, wool, x0, x1, top, hem, rgb, false, part, tie, half, parted, budget, 1F, 0F, 1F);
+        panel(b, wool, x0, x1, top, hem, rgb, true, part, tie, half, parted, budget, 1F, 0F, 1F, (joins & 1) != 0);
+        panel(b, wool, x0, x1, top, hem, rgb, false, part, tie, half, parted, budget, 1F, 0F, 1F, (joins & 2) != 0);
         if (part > 0.3F && tie < 0.25F) {
-            panel(b, wool, x0, x1, top, hem, rgb, true, part, tie, half, parted, budget, 0.42F, -0.045F, 0.88F);
-            panel(b, wool, x0, x1, top, hem, rgb, false, part, tie, half, parted, budget, 0.42F, -0.045F, 0.88F);
+            panel(b, wool, x0, x1, top, hem, rgb, true, part, tie, half, parted, budget, 0.42F, -0.045F, 0.88F, false);
+            panel(b, wool, x0, x1, top, hem, rgb, false, part, tie, half, parted, budget, 0.42F, -0.045F, 0.88F, false);
         }
         if (tie > 0.05F) swags(b, wool, x0, x1, top, hem, rgb, tie, budget, span);
         if (tie > 0.45F) {
@@ -512,7 +519,7 @@ public class DrapeRenderer implements BlockEntityRenderer<DrapeBlockEntity> {
     /** One panel. {@code scale} keeps only the outer part, used for the pile of cloth at a jamb. */
     private static void panel(Build b, TextureAtlasSprite wool, float x0, float x1, float top, float hem, float[] rgb,
                               boolean left, float part, float tie, float half, float parted, float budget,
-                              float scale, float zBias, float shadeMul) {
+                              float scale, float zBias, float shadeMul, boolean joined) {
         int pleats = Mth.clamp(Math.round(half / 0.17F), 6, 24);
         int cols = pleats * 2;
         int rows = Mth.clamp((int) ((top - hem) / 0.2F), 14, 36);
@@ -546,6 +553,8 @@ public class DrapeRenderer implements BlockEntityRenderer<DrapeBlockEntity> {
                 if (u < 0.06F) z += (0.06F - u) / 0.06F * 0.05F;
                 // Wind: sin(0.065 t + 1.2 x + p1) * k1, and sin(0.11 t + p2) * k2.
                 float k1 = 0.011F * t * (1F - cinch * tie);
+                // An outer edge that meets a neighbouring run stays still, so the two never open a slit.
+                if (joined) k1 *= clamp(u / 0.15F, 0F, 1F);
                 float a = x * 1.2F + phase1;
                 float swayA = k1 * (float) Math.cos(a);
                 float swayB = k1 * (float) Math.sin(a);
@@ -559,6 +568,10 @@ public class DrapeRenderer implements BlockEntityRenderer<DrapeBlockEntity> {
                 float tone = (0.5F + 0.5F * ridge) * (0.92F + 0.08F * (1F - t));
                 if (t > 0.94F) tone *= 0.78F;
                 if (u > 0.92F) tone *= 0.86F;
+                if (joined && c == 0) {
+                    x += left ? -JOIN_LAP : JOIN_LAP;
+                    z += left ? JOIN_DZ : -JOIN_DZ;
+                }
                 xs[c][r] = x;
                 ys[c][r] = y;
                 zs[c][r] = z;
@@ -823,6 +836,26 @@ public class DrapeRenderer implements BlockEntityRenderer<DrapeBlockEntity> {
                         r, g, b, 1F, u, v, overlay, light, wx, wy, wz);
             }
         }
+    }
+
+    /** Wind scale near a joined end: none at the edge, full 0.3 blocks in. */
+    private static float joinCalm(float fromLeft, float fromRight, int joins) {
+        float k = 1F;
+        if ((joins & 1) != 0) k = Math.min(k, clamp(fromLeft / 0.3F, 0F, 1F));
+        if ((joins & 2) != 0) k = Math.min(k, clamp(fromRight / 0.3F, 0F, 1F));
+        return k;
+    }
+
+    private static float overlap(int c, int cols, int joins) {
+        if (c == 0 && (joins & 1) != 0) return -JOIN_LAP;
+        if (c == cols && (joins & 2) != 0) return JOIN_LAP;
+        return 0F;
+    }
+
+    private static float overlapZ(int c, int cols, int joins) {
+        if (c == 0 && (joins & 1) != 0) return JOIN_DZ;
+        if (c == cols && (joins & 2) != 0) return -JOIN_DZ;
+        return 0F;
     }
 
     private static int color(float[] rgb, float shade) {

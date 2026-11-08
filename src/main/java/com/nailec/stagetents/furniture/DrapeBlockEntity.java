@@ -36,6 +36,7 @@ public class DrapeBlockEntity extends BlockEntity {
 
     private List<BlockPos> run;
     private int runIndex;
+    private int joins;
     private int runRevision = -1;
     private BlockState runState;
 
@@ -144,10 +145,17 @@ public class DrapeBlockEntity extends BlockEntity {
                 run = fresh;
                 runIndex = fresh.indexOf(worldPosition);
             }
+            joins = Drapes.joins(level, run, state);
             runRevision = rev;
             runState = state;
         }
         return run;
+    }
+
+    /** Runs of the same drape beside this one at another height, see {@link Drapes#joins}. */
+    public int joins() {
+        run();
+        return joins;
     }
 
     /** Where this block sits in {@link #run()}. */
