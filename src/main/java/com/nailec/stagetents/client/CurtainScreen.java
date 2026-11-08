@@ -1,6 +1,7 @@
 package com.nailec.stagetents.client;
 
 import com.nailec.stagetents.furniture.CurtainBlock;
+import com.nailec.stagetents.furniture.DrapeBlockEntity;
 import com.nailec.stagetents.network.ConfigureCurtainPacket;
 import com.nailec.stagetents.network.ModNetwork;
 import net.minecraft.client.gui.GuiGraphics;
@@ -10,7 +11,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.block.state.BlockState;
 
 /** Closed, tied back, or parted. The drop and the opening apply to the whole run. */
 public class CurtainScreen extends Screen {
@@ -30,11 +30,11 @@ public class CurtainScreen extends Screen {
     @Override
     protected void init() {
         if (!synced && minecraft != null && minecraft.level != null) {
-            BlockState state = minecraft.level.getBlockState(pos);
-            if (state.getBlock() instanceof CurtainBlock) {
-                mode = state.getValue(CurtainBlock.MODE);
-                drop = state.getValue(CurtainBlock.DROP);
-                open = state.getValue(CurtainBlock.OPEN);
+            if (minecraft.level.getBlockEntity(pos) instanceof DrapeBlockEntity be
+                    && be.getBlockState().getBlock() instanceof CurtainBlock) {
+                mode = be.mode();
+                drop = be.drop();
+                open = be.open();
             }
             synced = true;
         }

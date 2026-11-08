@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Curtains, border curtains and leg curtains render much faster:
+  - Each run builds its mesh once and keeps it. Wind is stored per vertex, so a frame only moves the cloth.
+  - Light is read per block and refreshed every 10 ticks, instead of once per quad every frame.
+  - Each quad sends only the face that looks at the camera, with no per-vertex allocation.
+  - Far runs skip rows (past 24 and 56 blocks).
+- Runs, culling boxes and collision shapes are cached, instead of rescanning the neighbours on every call.
+- The curtain keeps its drop, opening and mode in its block entity. It goes from 311,040 block states to 256.
+  Curtains in existing worlds keep their settings: they are migrated when their chunk loads.
+- A curtain block added to a run takes the settings of its neighbour.
+
 ## 1.1.0
 
 - Opus 4200 mobile stage, border curtains and leg curtains.

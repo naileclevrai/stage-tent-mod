@@ -17,9 +17,8 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -27,6 +26,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 
+import javax.annotation.Nullable;
 import java.util.List;
 
 /**
@@ -39,16 +39,11 @@ public class CurtainBlock extends ConnectedFurnitureBlock implements EntityBlock
     public static final int MAX_DROP = 48;
     public static final int MAX_OPEN = 8;
 
-    public static final IntegerProperty DROP = IntegerProperty.create("drop", MIN_DROP, MAX_DROP);
-    public static final IntegerProperty OPEN = IntegerProperty.create("open", 0, MAX_OPEN);
-    public static final EnumProperty<Mode> MODE = EnumProperty.create("mode", Mode.class);
+    public static final int DEFAULT_DROP = 16;
+    public static final int DEFAULT_OPEN = 6;
 
     public CurtainBlock(Properties props) {
         super(props, Spec.of(true, DyeColor.RED, new double[]{0, 14, 6, 16, 16, 10}), "curtain");
-        registerDefaultState(defaultBlockState()
-                .setValue(DROP, 16)
-                .setValue(OPEN, 6)
-                .setValue(MODE, Mode.CLOSED));
     }
 
     public enum Mode implements StringRepresentable {
@@ -65,6 +60,11 @@ public class CurtainBlock extends ConnectedFurnitureBlock implements EntityBlock
         @Override
         public String getSerializedName() {
             return name;
+        }
+
+        public static Mode byName(String name) {
+            for (Mode m : values()) if (m.name.equals(name)) return m;
+            return CLOSED;
         }
     }
 
@@ -98,12 +98,6 @@ public class CurtainBlock extends ConnectedFurnitureBlock implements EntityBlock
     }
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        super.createBlockStateDefinition(builder);
-        builder.add(DROP, OPEN, MODE);
-    }
-
-    @Override
     @SuppressWarnings("deprecation")
     public RenderShape getRenderShape(BlockState state) {
         return RenderShape.ENTITYBLOCK_ANIMATED;
@@ -117,21 +111,41 @@ public class CurtainBlock extends ConnectedFurnitureBlock implements EntityBlock
         return rotated(new double[]{0, 14, 6, 16, 16, 10}, state.getValue(FACING));
     }
 
+    /**
+     * The drop and the opening live on the block entity. Chunk getters are skipped: on a worker thread they could
+     * promote a block entity, and the shape they need (light, occlusion) is the cached default anyway.
+     */
     @Override
     @SuppressWarnings("deprecation")
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        double y0 = 0.94 - length(state.getValue(DROP));
-        double y1 = 0.98;
         Direction facing = state.getValue(FACING);
-        if (state.getValue(MODE) == Mode.CLOSED || !(level instanceof Level world)) {
-            return slice(facing, 0, 1, y0, y1);
+        if (level instanceof ChunkAccess || !(level.getBlockEntity(pos) instanceof DrapeBlockEntity be)) {
+            return closed(DEFAULT_DROP, facing);
         }
-        List<BlockPos> run = Drapes.run(world, pos, state);
-        int index = run.indexOf(pos);
+        int drop = be.drop();
+        Mode mode = be.mode();
+        if (mode == Mode.CLOSED || be.getLevel() == null) return closed(drop, facing);
+        // Entities ask for this shape many times a tick; the block entity keeps it until the run or the settings change.
+        int open = be.open();
+        return be.shape(state, () -> openShape(mode, open, be.run(), be.runIndex(), facing, 0.94 - length(drop), 0.98));
+    }
+
+    /** A closed curtain is a full slice that only depends on drop and facing, so it is built once. */
+    private static final VoxelShape[] CLOSED = new VoxelShape[(MAX_DROP + 1) * 4];
+
+    private static VoxelShape closed(int drop, Direction facing) {
+        drop = net.minecraft.util.Mth.clamp(drop, MIN_DROP, MAX_DROP);
+        int i = drop * 4 + facing.get2DDataValue();
+        VoxelShape s = CLOSED[i];
+        if (s == null) CLOSED[i] = s = slice(facing, 0, 1, 0.94 - length(drop), 0.98);
+        return s;
+    }
+
+    private static VoxelShape openShape(Mode mode, int open, List<BlockPos> run, int index, Direction facing, double y0, double y1) {
         if (index < 0 || run.isEmpty()) return slice(facing, 0, 1, y0, y1);
-        float stack = state.getValue(MODE) == Mode.TIED
+        float stack = mode == Mode.TIED
                 ? tiedBudget(run.size())
-                : partedStack(run.size(), state.getValue(OPEN) / (float) MAX_OPEN);
+                : partedStack(run.size(), open / (float) MAX_OPEN);
         return coverage(facing, index, run.size(), stack, y0, y1);
     }
 
@@ -191,9 +205,23 @@ public class CurtainBlock extends ConnectedFurnitureBlock implements EntityBlock
         int d = net.minecraft.util.Mth.clamp(drop, MIN_DROP, MAX_DROP);
         int o = net.minecraft.util.Mth.clamp(open, 0, MAX_OPEN);
         for (BlockPos p : Drapes.run(level, pos, state)) {
-            BlockState s = level.getBlockState(p);
-            if (s.getBlock() instanceof CurtainBlock) {
-                level.setBlock(p, s.setValue(MODE, next).setValue(DROP, d).setValue(OPEN, o), Block.UPDATE_ALL);
+            if (level.getBlockEntity(p) instanceof DrapeBlockEntity be) be.setCurtain(next, d, o);
+        }
+    }
+
+    /** A block added to a run hangs like the rest of it, so the cloth does not jump when another block draws it. */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (level.isClientSide || !(level.getBlockEntity(pos) instanceof DrapeBlockEntity mine)) return;
+        Direction facing = state.getValue(FACING);
+        for (Direction side : new Direction[]{facing.getCounterClockWise(), facing.getClockWise()}) {
+            BlockPos n = pos.relative(side);
+            BlockState other = level.getBlockState(n);
+            if (other.getBlock() == this && other.getValue(FACING) == facing
+                    && level.getBlockEntity(n) instanceof DrapeBlockEntity be) {
+                mine.setCurtain(be.mode(), be.drop(), be.open());
+                return;
             }
         }
     }

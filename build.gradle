@@ -68,6 +68,14 @@ tasks.register('dumpMeshes', JavaExec) {
     args = [project.findProperty('dumpDir') ?: "${buildDir}/meshdump"]
 }
 
+// Dev only: dry run of the curtain block-state migration on a world (./gradlew checkCurtainMigration -PworldDir=...).
+tasks.register('checkCurtainMigration', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.nailec.stagetents.furniture.CurtainMigrationCheck'
+    maxHeapSize = '2g'
+    args = [project.findProperty('worldDir') ?: "${projectDir}/run/saves/New World"]
+}
+
 // Dev only: mesh performance bench (./gradlew benchMeshes).
 tasks.register('benchMeshes', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath

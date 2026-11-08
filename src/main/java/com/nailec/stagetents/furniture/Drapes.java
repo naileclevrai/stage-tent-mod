@@ -13,12 +13,38 @@ import net.minecraftforge.fml.DistExecutor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** A frise or a pendrillon run: neighbours of the same block, facing the same way. */
 public final class Drapes {
     private Drapes() {}
 
+    /**
+     * Bumped whenever a drape block entity appears, goes away or changes state, on either side. A cached run is
+     * reused only while this has not moved, so placing a curtain never leaves a neighbour with a stale run.
+     */
+    private static final AtomicInteger REVISION = new AtomicInteger();
+
+    static void touch() {
+        REVISION.incrementAndGet();
+    }
+
+    static int revision() {
+        return REVISION.get();
+    }
+
+    /**
+     * The run through {@code origin}, cached on its block entity. Rendering, culling and collision all ask for it,
+     * every frame and every entity move, so a fresh scan each time made long runs cost n squared.
+     */
     public static List<BlockPos> run(Level level, BlockPos origin, BlockState state) {
+        if (level != null && level.getBlockEntity(origin) instanceof DrapeBlockEntity be && be.getBlockState() == state) {
+            return be.run();
+        }
+        return scan(level, origin, state);
+    }
+
+    static List<BlockPos> scan(Level level, BlockPos origin, BlockState state) {
         Direction facing = state.getValue(FurnitureBlock.FACING);
         Direction left = facing.getCounterClockWise();
         Direction right = facing.getClockWise();
@@ -37,7 +63,7 @@ public final class Drapes {
             if (!continues(level, next, block, facing)) break;
             p = next;
         }
-        return out;
+        return List.copyOf(out);
     }
 
     private static boolean continues(Level level, BlockPos pos, Block block, Direction facing) {
