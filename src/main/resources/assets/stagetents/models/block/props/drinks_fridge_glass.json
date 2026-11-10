@@ -1,0 +1,13 @@
+{
+  "loader": "forge:obj",
+  "model": "stagetents:models/block/props/drinks_fridge_glass.obj",
+  "flip_v": true,
+  "shade_quads": true,
+  "automatic_culling": false,
+  "emissive_ambient": true,
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "particle": "stagetents:block/props/fridge_paint",
+    "fridge_glass": "stagetents:block/props/fridge_glass"
+  }
+}

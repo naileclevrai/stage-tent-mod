@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "decorations",
+  "pattern": [
+    "IPI",
+    "GBG",
+    "IRI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "P": {
+      "item": "minecraft:purple_dye"
+    },
+    "G": {
+      "tag": "forge:glass_panes"
+    },
+    "B": {
+      "item": "minecraft:packed_ice"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "item": "stagetents:drinks_fridge",
+    "count": 1
+  }
+}

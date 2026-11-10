@@ -1,0 +1,20 @@
+{
+  "loader": "forge:obj",
+  "model": "stagetents:models/block/props/drinks_fridge.obj",
+  "flip_v": true,
+  "shade_quads": true,
+  "automatic_culling": false,
+  "emissive_ambient": true,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "stagetents:block/props/fridge_paint",
+    "fridge_paint": "stagetents:block/props/fridge_paint",
+    "fridge_side": "stagetents:block/props/fridge_side",
+    "fridge_inside": "stagetents:block/props/fridge_inside",
+    "fridge_header": "stagetents:block/props/fridge_header",
+    "chrome": "stagetents:block/props/chrome",
+    "black": "stagetents:block/props/black",
+    "fridge_grille": "stagetents:block/props/fridge_grille",
+    "white": "stagetents:block/props/white"
+  }
+}

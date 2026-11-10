@@ -1,0 +1,5 @@
+newmtl fridge_glass
+Kd 1 1 1
+map_Kd #fridge_glass
+forge_TintIndex -1
+

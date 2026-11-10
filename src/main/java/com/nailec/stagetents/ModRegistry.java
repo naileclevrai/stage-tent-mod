@@ -27,6 +27,8 @@ import com.nailec.stagetents.furniture.PendrillonBlock;
 import com.nailec.stagetents.furniture.ParasolBlock;
 import com.nailec.stagetents.furniture.PatioHeaterBlock;
 import com.nailec.stagetents.furniture.PlanchaBlock;
+import com.nailec.stagetents.furniture.DrinksFridgeBlock;
+import com.nailec.stagetents.furniture.DrinksFridgeBlockEntity;
 import com.nailec.stagetents.furniture.MenuBoardBlock;
 import com.nailec.stagetents.furniture.WorkLightBlock;
 import com.nailec.stagetents.furniture.TrafficConeBlock;
@@ -208,6 +210,8 @@ public final class ModRegistry {
     public static final RegistryObject<PatioHeaterBlock> PATIO_HEATER = BLOCKS.register("patio_heater", () -> new PatioHeaterBlock(furnitureProps(SoundType.METAL)));
     public static final RegistryObject<PlanchaBlock> PLANCHA = BLOCKS.register("plancha", () -> new PlanchaBlock(furnitureProps(SoundType.METAL)));
     public static final RegistryObject<MenuBoardBlock> MENU_BOARD = BLOCKS.register("menu_board", () -> new MenuBoardBlock(furnitureProps(SoundType.WOOD)));
+    public static final RegistryObject<DrinksFridgeBlock> DRINKS_FRIDGE = BLOCKS.register("drinks_fridge", () -> new DrinksFridgeBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(1.5F).sound(SoundType.METAL).noOcclusion()));
     public static final RegistryObject<WorkLightBlock> WORK_LIGHT = BLOCKS.register("work_light", () -> new WorkLightBlock(furnitureProps(SoundType.METAL)));
     public static final RegistryObject<TrafficConeBlock> TRAFFIC_CONE = BLOCKS.register("traffic_cone", () -> new TrafficConeBlock(furnitureProps(SoundType.WOOL)));
     public static final RegistryObject<ExtinguisherBlock> EXTINGUISHER = BLOCKS.register("extinguisher", () -> new ExtinguisherBlock(furnitureProps(SoundType.METAL)));
@@ -249,6 +253,7 @@ public final class ModRegistry {
     public static final RegistryObject<Item> PATIO_HEATER_ITEM = blockItem("patio_heater", PATIO_HEATER);
     public static final RegistryObject<Item> PLANCHA_ITEM = blockItem("plancha", PLANCHA);
     public static final RegistryObject<Item> MENU_BOARD_ITEM = blockItem("menu_board", MENU_BOARD);
+    public static final RegistryObject<Item> DRINKS_FRIDGE_ITEM = blockItem("drinks_fridge", DRINKS_FRIDGE);
     public static final RegistryObject<Item> WORK_LIGHT_ITEM = blockItem("work_light", WORK_LIGHT);
     public static final RegistryObject<Item> TRAFFIC_CONE_ITEM = blockItem("traffic_cone", TRAFFIC_CONE);
     public static final RegistryObject<Item> EXTINGUISHER_ITEM = blockItem("extinguisher", EXTINGUISHER);
@@ -330,6 +335,8 @@ public final class ModRegistry {
             () -> BlockEntityType.Builder.of(WaterCannonBlockEntity::new, WATER_CANNON.get()).build(null));
     public static final RegistryObject<BlockEntityType<FestoonBlockEntity>> FESTOON_BE = BLOCK_ENTITIES.register("festoon",
             () -> BlockEntityType.Builder.of(FestoonBlockEntity::new, FESTOON.get()).build(null));
+    public static final RegistryObject<BlockEntityType<DrinksFridgeBlockEntity>> DRINKS_FRIDGE_BE = BLOCK_ENTITIES.register("drinks_fridge",
+            () -> BlockEntityType.Builder.of(DrinksFridgeBlockEntity::new, DRINKS_FRIDGE.get()).build(null));
     public static final RegistryObject<BlockEntityType<DraftBlockEntity>> DRAFT_BE = BLOCK_ENTITIES.register("draft",
             () -> BlockEntityType.Builder.of(DraftBlockEntity::new, BEER_TAP.get(), BEER_KEG.get(), CO2_CYLINDER.get()).build(null));
     public static final RegistryObject<BlockEntityType<PowerNodeBlockEntity>> POWER_NODE_BE = BLOCK_ENTITIES.register("power_node",
@@ -358,6 +365,7 @@ public final class ModRegistry {
                 out.accept(PATIO_HEATER_ITEM.get());
                 out.accept(PLANCHA_ITEM.get());
                 out.accept(MENU_BOARD_ITEM.get());
+                out.accept(DRINKS_FRIDGE_ITEM.get());
                 out.accept(WORK_LIGHT_ITEM.get());
                 out.accept(TRAFFIC_CONE_ITEM.get());
                 out.accept(EXTINGUISHER_ITEM.get());

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- NaileCola drinks fridge: a two-block purple cooler with a lit header sign, a glass door and wire shelves.
+  Each fridge is stocked its own way (cans, glass and PET bottles, flavours, gaps), from a seed kept in its block
+  entity, so neighbours differ and the layout survives reloads. Sneak-click with an empty hand to restock it.
+  The drinks are baked once per layout and are not drawn from behind the door or past 48 blocks.
 - Curtains, border curtains and leg curtains render much faster:
   - Each run builds its mesh once and keeps it. Wind is stored per vertex, so a frame only moves the cloth.
   - Light is read per block and refreshed every 10 ticks, instead of once per quad every frame.

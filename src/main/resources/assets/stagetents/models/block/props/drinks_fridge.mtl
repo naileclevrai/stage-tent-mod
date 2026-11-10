@@ -1,0 +1,40 @@
+newmtl fridge_paint
+Kd 1 1 1
+map_Kd #fridge_paint
+forge_TintIndex -1
+
+newmtl fridge_side
+Kd 1 1 1
+map_Kd #fridge_side
+forge_TintIndex -1
+
+newmtl fridge_inside
+Kd 1 1 1
+map_Kd #fridge_inside
+forge_TintIndex -1
+
+newmtl fridge_header
+Kd 1 1 1
+map_Kd #fridge_header
+forge_TintIndex -1
+
+newmtl chrome
+Kd 1 1 1
+map_Kd #chrome
+forge_TintIndex -1
+
+newmtl black
+Kd 1 1 1
+map_Kd #black
+forge_TintIndex -1
+
+newmtl fridge_grille
+Kd 1 1 1
+map_Kd #fridge_grille
+forge_TintIndex -1
+
+newmtl white
+Kd 1 1 1
+map_Kd #white
+forge_TintIndex -1
+

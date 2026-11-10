@@ -1,0 +1,28 @@
+{
+  "loader": "forge:obj",
+  "model": "stagetents:models/block/props/drinks_fridge_item.obj",
+  "flip_v": true,
+  "shade_quads": true,
+  "automatic_culling": false,
+  "emissive_ambient": true,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "stagetents:block/props/fridge_paint",
+    "fridge_paint": "stagetents:block/props/fridge_paint",
+    "fridge_side": "stagetents:block/props/fridge_side",
+    "fridge_inside": "stagetents:block/props/fridge_inside",
+    "fridge_header": "stagetents:block/props/fridge_header",
+    "chrome": "stagetents:block/props/chrome",
+    "black": "stagetents:block/props/black",
+    "fridge_grille": "stagetents:block/props/fridge_grille",
+    "white": "stagetents:block/props/white",
+    "fridge_d_cola": "stagetents:block/props/fridge_d_cola",
+    "fridge_d_band": "stagetents:block/props/fridge_d_band",
+    "fridge_d_silver": "stagetents:block/props/fridge_d_silver",
+    "fridge_d_orange": "stagetents:block/props/fridge_d_orange",
+    "fridge_d_green": "stagetents:block/props/fridge_d_green",
+    "fridge_d_purple": "stagetents:block/props/fridge_d_purple",
+    "fridge_d_red": "stagetents:block/props/fridge_d_red",
+    "fridge_d_blue": "stagetents:block/props/fridge_d_blue"
+  }
+}

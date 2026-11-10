@@ -256,6 +256,9 @@ def main():
         os.replace(deck_item, deck_icon)
     # Pixel sheets stay on disk for the tents and drapes. Block items keep the model model() just wrote.
     icons.write_all(ASSETS)
+    # NaileCola drinks fridge: its own textures, models and blockstate.
+    import fridge
+    fridge.export()
     # Invisible collision cells of multi-block props.
     forms = ["full", "panel_x", "panel_z", "wall_x", "wall_z", "pole", "table_x", "table_z",
              "fold_x", "fold_z", "fold_end_x", "fold_end_z", "tower_x", "tower_z",
