@@ -27,6 +27,8 @@ final class StageFold {
 
     private StageFold() {}
 
+    static void clearCache() { ANIMS.clear(); current = 0; }
+
     /** Animated pose for one placed stage. The first time a stage is seen it is already at its saved pose. */
     static float amount(long key, boolean folded) {
         float target = folded ? 1F : 0F;

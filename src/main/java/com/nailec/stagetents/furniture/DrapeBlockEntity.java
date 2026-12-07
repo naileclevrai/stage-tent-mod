@@ -140,6 +140,18 @@ public class DrapeBlockEntity extends BlockEntity {
         int rev = Drapes.revision();
         if (run == null || rev != runRevision || state != runState) {
             List<BlockPos> fresh = Drapes.scan(level, worldPosition, state);
+            if (state.getBlock() instanceof CurtainBlock || state.getBlock() instanceof PendrillonBlock) {
+                // Publish one shared run so the other anchors need no scan.
+                for (int index = 0; index < fresh.size(); index++) {
+                    if (level.getBlockEntity(fresh.get(index)) instanceof DrapeBlockEntity member) {
+                        member.cacheRun(fresh, index, rev, member.getBlockState());
+                    }
+                }
+                if (runRevision != rev || runState != state) {
+                    cacheRun(fresh, fresh.indexOf(worldPosition), rev, state);
+                }
+                return run;
+            }
             // Keep the old list when nothing moved, so the box and shape caches stay valid.
             if (!fresh.equals(run)) {
                 run = fresh;
@@ -150,6 +162,14 @@ public class DrapeBlockEntity extends BlockEntity {
             runState = state;
         }
         return run;
+    }
+
+    private void cacheRun(List<BlockPos> positions, int index, int revision, BlockState state) {
+        run = positions;
+        runIndex = index;
+        joins = 0;
+        runRevision = revision;
+        runState = state;
     }
 
     /** Runs of the same drape beside this one at another height, see {@link Drapes#joins}. */

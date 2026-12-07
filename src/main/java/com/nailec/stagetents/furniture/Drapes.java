@@ -49,6 +49,9 @@ public final class Drapes {
         Direction left = facing.getCounterClockWise();
         Direction right = facing.getClockWise();
         Block block = state.getBlock();
+        if (block instanceof CurtainBlock || block instanceof PendrillonBlock) {
+            return scanStraightRun(origin, right, pos -> level.hasChunkAt(pos) && continues(level, pos, block, facing));
+        }
         BlockPos start = origin;
         for (int i = 0; i < 48; i++) {
             BlockPos next = start.relative(left);
@@ -64,6 +67,20 @@ public final class Drapes {
             p = next;
         }
         return List.copyOf(out);
+    }
+
+    static List<BlockPos> scanStraightRun(BlockPos origin, Direction right,
+                                      java.util.function.Predicate<BlockPos> connected) {
+        BlockPos start = origin;
+        Direction left = right.getOpposite();
+        while (connected.test(start.relative(left))) start = start.relative(left);
+        List<BlockPos> positions = new ArrayList<>();
+        BlockPos pos = start;
+        do {
+            positions.add(pos);
+            pos = pos.relative(right);
+        } while (connected.test(pos));
+        return List.copyOf(positions);
     }
 
     /** How far up or down a neighbouring run still counts as joined: a full-length curtain hangs 12 blocks. */

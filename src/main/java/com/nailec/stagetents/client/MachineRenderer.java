@@ -38,6 +38,8 @@ public class MachineRenderer implements BlockEntityRenderer<MachineBlockEntity> 
 
     public MachineRenderer(BlockEntityRendererProvider.Context ctx) {}
 
+    static void clearCache() { CACHE.clear(); }
+
     /** Everything the renderer needs, read from a block entity or made up for the item. */
     public record Pose(MachineKind kind, DyeColor color, double rise, int tilt, int load, float out, float deck) {}
 

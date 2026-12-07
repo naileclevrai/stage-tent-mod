@@ -100,11 +100,57 @@ public class DraftHoseRenderer implements BlockEntityRenderer<DraftBlockEntity> 
         tube(vc, pose, sprite, points, color, width, light);
     }
 
-    /** Round hose through the given points, with a short droop on each open run. Points are already in pose space. */
+    private record TubeKey(List<Vec3> points, int color, float radius) {}
+    private static final java.util.Map<TubeKey, MeshKit.Mesh> TUBES = new java.util.LinkedHashMap<>(64, 0.75F, true);
+    private static final long TUBE_BUDGET = 8L * 1024 * 1024;
+    private static long tubeBytes;
+
+    static long cacheBytes() { return tubeBytes; }
+    static void clearCache() {
+        TUBES.clear();
+        tubeBytes = 0;
+        drawn.clear();
+        frameId = Double.NaN;
+    }
+
+    /** Cache local geometry only: light and atlas UVs are applied at draw time. */
     public static void tube(VertexConsumer vc, PoseStack.Pose pose, TextureAtlasSprite sprite,
                             List<Vec3> points, int color, float radius, int light) {
+        MeshKit.Mesh mesh = tubeMesh(points, color, radius);
+        if (mesh.quads == 0 || !RenderCulling.visible(pose, mesh.bounds())) {
+            RenderDiagnostics.add(RenderDiagnostics.TUBE_CULLED, 1);
+            return;
+        }
+        mesh.draw(pose, vc, sprite, sprite, light);
+    }
+
+    static MeshKit.Mesh tubeMesh(List<Vec3> points, int color, float radius) {
+        TubeKey probe = new TubeKey(points, color, radius);
+        MeshKit.Mesh mesh = TUBES.get(probe);
+        if (mesh != null) {
+            RenderDiagnostics.add(RenderDiagnostics.TUBE_HITS, 1);
+            return mesh;
+        }
+        RenderDiagnostics.add(RenderDiagnostics.TUBE_BUILDS, 1);
+        mesh = buildTube(points, color, radius);
+        long bytes = mesh.cpuBytes() + (long) points.size() * 48;
+        if (bytes <= TUBE_BUDGET) {
+            TUBES.put(new TubeKey(List.copyOf(points), color, radius), mesh);
+            tubeBytes += bytes;
+            var it = TUBES.entrySet().iterator();
+            while (TUBES.size() > 256 || tubeBytes > TUBE_BUDGET) {
+                var entry = it.next();
+                tubeBytes -= entry.getValue().cpuBytes() + (long) entry.getKey().points.size() * 48;
+                it.remove();
+            }
+        }
+        return mesh;
+    }
+
+    static MeshKit.Mesh buildTube(List<Vec3> points, int color, float radius) {
         int n = points.size();
-        if (n < 2) return;
+        MeshKit.Builder mesh = new MeshKit.Builder().flat(true);
+        if (n < 2) return mesh.finish();
         List<Vec3> samples = new ArrayList<>();
         for (int i = 0; i < n - 1; i++) {
             Vec3 a = points.get(i);
@@ -157,9 +203,9 @@ public class DraftHoseRenderer implements BlockEntityRenderer<DraftBlockEntity> 
                 for (int k = 0; k < sides; k++) {
                     int k1 = (k + 1) % sides;
                     int shade = k == 0 ? lighten(color, 42) : k == 3 ? lighten(color, -38) : k == 1 || k == 5 ? lighten(color, 16) : color;
-                    quad(vc, pose, sprite,
+                    mesh.quad(
                             nx[k], ny[k], nz[k], nx[k1], ny[k1], nz[k1],
-                            px[k1], py[k1], pz[k1], px[k], py[k], pz[k], shade, 255, light);
+                            px[k1], py[k1], pz[k1], px[k], py[k], pz[k], shade, MeshKit.DECAL);
                 }
             }
             System.arraycopy(px, 0, rx, 0, sides);
@@ -173,6 +219,7 @@ public class DraftHoseRenderer implements BlockEntityRenderer<DraftBlockEntity> 
             rz = pz;
             have = true;
         }
+        return mesh.finish();
     }
 
     private static Vec3 catmull(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, float t) {

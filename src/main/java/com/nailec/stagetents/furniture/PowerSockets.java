@@ -160,39 +160,31 @@ public final class PowerSockets {
         Hit best = null;
         double bestMiss = Double.MAX_VALUE;
         double bestAlong = Double.MAX_VALUE;
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        int cx = player.blockPosition().getX();
-        int cy = player.blockPosition().getY();
-        int cz = player.blockPosition().getZ();
-        for (int y = -4; y <= 5; y++) {
-            for (int x = -8; x <= 8; x++) {
-                for (int z = -8; z <= 8; z++) {
-                    cursor.set(cx + x, cy + y, cz + z);
-                    BlockState state = level.getBlockState(cursor);
-                    List<Socket> sockets = of(state);
-                    if (sockets == null) continue;
-                    Direction facing = state.getValue(FurnitureBlock.FACING);
-                    BlockPos origin = cursor.immutable();
-                    boolean ownFace = origin.equals(blockMain);
-                    for (int i = 0; i < sockets.size(); i++) {
-                        Socket socket = sockets.get(i);
-                        Vec3 at = anchor(origin, facing, socket);
-                        Vec3 dot = marker(origin, facing, socket);
-                        double missAt = miss(eye, dir, at);
-                        double missDot = miss(eye, dir, dot);
-                        double miss = Math.min(missAt, missDot);
-                        if (miss > socket.pick()) continue;
-                        Vec3 aimed = missAt <= missDot ? at : dot;
-                        double along = aimed.subtract(eye).dot(dir);
-                        if (along < 0.25 || along > reach) continue;
-                        double slack = ownFace ? 0.55 : 0.08;
-                        if (eye.distanceTo(at) > blockDistance + slack) continue;
-                        if (miss < bestMiss - 1.0E-4 || (Math.abs(miss - bestMiss) <= 1.0E-4 && along < bestAlong)) {
-                            best = new Hit(origin, i, socket, at);
-                            bestMiss = miss;
-                            bestAlong = along;
-                        }
-                    }
+        List<BlockPos> nearby = new ArrayList<>();
+        collect(level, player.blockPosition(), 8, -4, 5, nearby);
+        for (BlockPos origin : nearby) {
+            BlockState state = level.getBlockState(origin);
+            List<Socket> sockets = of(state);
+            if (sockets == null) continue;
+            Direction facing = state.getValue(FurnitureBlock.FACING);
+            boolean ownFace = origin.equals(blockMain);
+            for (int i = 0; i < sockets.size(); i++) {
+                Socket socket = sockets.get(i);
+                Vec3 at = anchor(origin, facing, socket);
+                Vec3 dot = marker(origin, facing, socket);
+                double missAt = miss(eye, dir, at);
+                double missDot = miss(eye, dir, dot);
+                double miss = Math.min(missAt, missDot);
+                if (miss > socket.pick()) continue;
+                Vec3 aimed = missAt <= missDot ? at : dot;
+                double along = aimed.subtract(eye).dot(dir);
+                if (along < 0.25 || along > reach) continue;
+                double slack = ownFace ? 0.55 : 0.08;
+                if (eye.distanceTo(at) > blockDistance + slack) continue;
+                if (miss < bestMiss - 1.0E-4 || (Math.abs(miss - bestMiss) <= 1.0E-4 && along < bestAlong)) {
+                    best = new Hit(origin, i, socket, at);
+                    bestMiss = miss;
+                    bestAlong = along;
                 }
             }
         }
@@ -200,16 +192,28 @@ public final class PowerSockets {
     }
 
     public static void collect(Level level, BlockPos center, int radius, List<BlockPos> out) {
+        collect(level, center, radius, -3, 4, out);
+    }
+
+    private static void collect(Level level, BlockPos center, int radius, int below, int above, List<BlockPos> out) {
         out.clear();
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        for (int y = -3; y <= 4; y++) {
-            for (int x = -radius; x <= radius; x++) {
-                for (int z = -radius; z <= radius; z++) {
-                    cursor.set(center.getX() + x, center.getY() + y, center.getZ() + z);
-                    if (of(level.getBlockState(cursor)) != null) out.add(cursor.immutable());
+        int minX = center.getX() - radius, maxX = center.getX() + radius;
+        int minZ = center.getZ() - radius, maxZ = center.getZ() + radius;
+        int minY = center.getY() + below, maxY = center.getY() + above;
+        for (int cx = minX >> 4; cx <= maxX >> 4; cx++) {
+            for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++) {
+                var chunk = level.getChunkSource().getChunk(cx, cz,
+                        net.minecraft.world.level.chunk.ChunkStatus.FULL, false);
+                if (!(chunk instanceof net.minecraft.world.level.chunk.LevelChunk full)) continue;
+                for (BlockPos pos : full.getBlockEntities().keySet()) {
+                    if (pos.getX() < minX || pos.getX() > maxX || pos.getZ() < minZ || pos.getZ() > maxZ
+                            || pos.getY() < minY || pos.getY() > maxY) continue;
+                    if (of(level.getBlockState(pos)) != null) out.add(pos);
                 }
             }
         }
+        out.sort(java.util.Comparator.comparingInt((BlockPos p) -> p.getY())
+                .thenComparingInt(BlockPos::getX).thenComparingInt(BlockPos::getZ));
     }
 
     private static double miss(Vec3 eye, Vec3 dir, Vec3 point) {

@@ -121,3 +121,29 @@ tasks.register('dumpMachine', JavaExec) {
             project.findProperty('rise') ?: "0", project.findProperty('tilt') ?: "0", project.findProperty('load') ?: "0",
             project.findProperty('out') ?: "0", project.findProperty('deck') ?: "0"]
 }
+
+// Offline regression checks for the targeted fridge and drape render paths.
+tasks.register('checkRenderPerformance', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.nailec.stagetents.client.RenderPerformanceCheck'
+}
+
+tasks.register('checkRenderSubmission', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.nailec.stagetents.client.RenderSubmissionCheck'
+}
+
+tasks.register('checkFridgeShader', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.nailec.stagetents.client.FridgeShaderCheck'
+}
+
+// Run developer checks with the same Java version as Minecraft 1.20.1.
+tasks.withType(JavaExec).configureEach {
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
+}
+
+tasks.register('checkDrapeConstruction', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.nailec.stagetents.client.DrapeConstructionCheck'
+}

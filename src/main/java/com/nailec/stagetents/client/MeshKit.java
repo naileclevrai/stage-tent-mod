@@ -420,6 +420,7 @@ public final class MeshKit {
         final byte[] mat;
         final int[] color;
         public final int quads;
+        private net.minecraft.world.phys.AABB bounds;
 
         Mesh(float[] xyz, float[] uv, byte[] mat, int[] color, int quads) {
             this.xyz = xyz;
@@ -427,6 +428,25 @@ public final class MeshKit {
             this.mat = mat;
             this.color = color;
             this.quads = quads;
+        }
+
+        /** Exact static envelope, inflated slightly against clipping round-off; computed only when requested. */
+        net.minecraft.world.phys.AABB bounds() {
+            if (bounds != null) return bounds;
+            if (xyz.length == 0) return bounds = new net.minecraft.world.phys.AABB(0,0,0,0,0,0);
+            float minX=xyz[0], minY=xyz[1], minZ=xyz[2], maxX=minX, maxY=minY, maxZ=minZ;
+            for (int i=3;i<xyz.length;i+=3) {
+                minX=Math.min(minX,xyz[i]); maxX=Math.max(maxX,xyz[i]);
+                minY=Math.min(minY,xyz[i+1]); maxY=Math.max(maxY,xyz[i+1]);
+                minZ=Math.min(minZ,xyz[i+2]); maxZ=Math.max(maxZ,xyz[i+2]);
+            }
+            return bounds = new net.minecraft.world.phys.AABB(minX,minY,minZ,maxX,maxY,maxZ).inflate(0.001);
+        }
+
+        /** Primitive array payload; excludes JVM object headers. */
+        public long cpuBytes() {
+            return (long) xyz.length * Float.BYTES + (long) uv.length * Float.BYTES
+                    + mat.length + (long) color.length * Integer.BYTES;
         }
 
         public void draw(PoseStack.Pose pose, VertexConsumer vc, int light) {
@@ -437,6 +457,11 @@ public final class MeshKit {
         public void draw(PoseStack.Pose pose, VertexConsumer vc, TextureAtlasSprite plain, TextureAtlasSprite decals, int light) {
             Matrix4f m = pose.pose();
             Matrix3f n = pose.normal();
+            float m00=m.m00(), m01=m.m01(), m02=m.m02();
+            float m10=m.m10(), m11=m.m11(), m12=m.m12();
+            float m20=m.m20(), m21=m.m21(), m22=m.m22();
+            float m30=m.m30(), m31=m.m31(), m32=m.m32();
+            float nx=n.m10(), ny=n.m11(), nz=n.m12();
             float pu = (plain.getU0() + plain.getU1()) * 0.5f, pv = (plain.getV0() + plain.getV1()) * 0.5f;
             float du0 = decals.getU0(), du1 = decals.getU1(), dv0 = decals.getV0(), dv1 = decals.getV1();
             for (int q = 0; q < quads; q++) {
@@ -444,14 +469,19 @@ public final class MeshKit {
                 boolean printed = material == DECAL || material == DECAL_GLOW;
                 int lit = material == GLOW || material == DECAL_GLOW ? LightTexture.FULL_BRIGHT : light;
                 int argb = color[q];
-                int r = (argb >> 16) & 255, g = (argb >> 8) & 255, b = argb & 255;
+                float r = ((argb >> 16) & 255) / 255F;
+                float g = ((argb >> 8) & 255) / 255F;
+                float b = (argb & 255) / 255F;
                 int base = q * 12;
                 for (int v = 0; v < 4; v++) {
                     int i = base + v * 3;
                     float uu = printed ? du0 + uv[q * 8 + v * 2] * (du1 - du0) : pu;
                     float vv = printed ? dv0 + uv[q * 8 + v * 2 + 1] * (dv1 - dv0) : pv;
-                    vc.vertex(m, xyz[i], xyz[i + 1], xyz[i + 2]).color(r, g, b, 255).uv(uu, vv)
-                            .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(lit).normal(n, 0, 1, 0).endVertex();
+                    float x=xyz[i], y=xyz[i+1], z=xyz[i+2];
+                    vc.vertex(org.joml.Math.fma(m00,x,org.joml.Math.fma(m10,y,org.joml.Math.fma(m20,z,m30))),
+                            org.joml.Math.fma(m01,x,org.joml.Math.fma(m11,y,org.joml.Math.fma(m21,z,m31))),
+                            org.joml.Math.fma(m02,x,org.joml.Math.fma(m12,y,org.joml.Math.fma(m22,z,m32))),
+                            r, g, b, 1F, uu, vv, OverlayTexture.NO_OVERLAY, lit, nx, ny, nz);
                 }
             }
         }

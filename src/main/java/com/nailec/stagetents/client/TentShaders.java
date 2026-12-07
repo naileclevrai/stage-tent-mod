@@ -36,22 +36,28 @@ public final class TentShaders {
     }
 
     /** Iris and Oculus share this API. */
-    private static boolean shaderPackInUse() {
+    static boolean shaderPackInUse() {
         if (!irisLooked) {
             irisLooked = true;
             try {
-                Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+                Class<?> api;
+                try {
+                    api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+                } catch (ClassNotFoundException e) {
+                    api = Class.forName("net.coderbot.iris.api.v0.IrisApi");
+                }
                 irisInstance = api.getMethod("getInstance");
                 irisInUse = api.getMethod("isShaderPackInUse");
             } catch (ReflectiveOperationException | LinkageError e) {
                 irisInstance = null;
             }
         }
-        if (irisInstance == null) return false;
+        if (irisInstance == null) return net.minecraftforge.fml.ModList.get().isLoaded("oculus")
+                || net.minecraftforge.fml.ModList.get().isLoaded("iris");
         try {
             return (Boolean) irisInUse.invoke(irisInstance.invoke(null));
         } catch (ReflectiveOperationException | RuntimeException e) {
-            return false;
+            return true;
         }
     }
 }
