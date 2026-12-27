@@ -34,7 +34,8 @@ import java.util.function.IntSupplier;
 
 /**
  * Tent settings, in three tabs. Changes are previewed live on the client copy of the tent; "Done" sends them to the
- * server, which rebuilds the collision cells. Closing any other way restores the previous settings.
+ * server, which rebuilds the collision cells. Closing any other way goes back to the settings of the world. Only what was
+ * changed here is sent: somebody else may be setting the same tent.
  */
 public class TentScreen extends Screen {
     private static final int COL_W = 150, GAP = 6, ROW_H = 22, PAD = 8, HEX_W = 52, ROWS = 7;
@@ -57,8 +58,8 @@ public class TentScreen extends Screen {
         super(Component.translatable("block.stagetents." + be.type().id));
         this.be = be;
         this.type = be.type();
-        this.original = be.params().copy();
-        this.edit = be.params().copy();
+        this.original = be.knownParams().copy();
+        this.edit = be.knownParams().copy();
         this.presets = Presets.forType(type);
         if (tab == Tab.FITTINGS && !hasFittings()) tab = Tab.STRUCTURE;
     }
@@ -364,8 +365,7 @@ public class TentScreen extends Screen {
 
     private void rescanPoles() {
         applied = true;
-        edit.clamp();
-        CompoundTag tag = edit.save();
+        CompoundTag tag = merged().save();
         tag.putBoolean("RescanPoles", true);
         ModNetwork.CHANNEL.sendToServer(new UpdateTentPacket(be.getBlockPos(), tag));
         onClose();
@@ -442,22 +442,27 @@ public class TentScreen extends Screen {
                 }));
     }
 
-    private void preview() {
+    /** The tent as it is in the world now, with the changes made on this screen. */
+    private TentParams merged() {
         edit.clamp();
-        be.previewParams(edit);
+        return TentParams.merge(original, edit, be.knownParams());
+    }
+
+    private void preview() {
+        be.previewParams(merged());
     }
 
     private void apply() {
         applied = true;
-        edit.clamp();
-        ModNetwork.CHANNEL.sendToServer(new UpdateTentPacket(be.getBlockPos(), edit.save()));
-        be.previewParams(edit);
+        TentParams p = merged();
+        ModNetwork.CHANNEL.sendToServer(new UpdateTentPacket(be.getBlockPos(), p.save()));
+        be.previewParams(p);
         onClose();
     }
 
     @Override
     public void onClose() {
-        if (!applied) be.previewParams(original);
+        if (!applied) be.previewParams(be.knownParams());
         super.onClose();
     }
 

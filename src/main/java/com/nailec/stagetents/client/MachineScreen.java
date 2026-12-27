@@ -7,7 +7,6 @@ import com.nailec.stagetents.network.ModNetwork;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -17,24 +16,23 @@ import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 
 /** Controls of a machine: lift, mast tilt and load for the forklift, outriggers and extension deck for the lifts. */
-public class MachineScreen extends Screen {
+public class MachineScreen extends LiveSettingsScreen {
     private static final int W = 230;
 
-    private final BlockPos pos;
     private MachineKind kind = MachineKind.FORKLIFT;
-    private int lift;
-    private int tilt;
-    private int load;
-    private boolean outriggers;
-    private boolean deck;
+    private final LiveSetting<Integer> lift = fromEntity(0, MachineBlockEntity.class, MachineBlockEntity::lift);
+    private final LiveSetting<Integer> tilt = fromEntity(0, MachineBlockEntity.class, MachineBlockEntity::tilt);
+    private final LiveSetting<Integer> load = fromEntity(0, MachineBlockEntity.class, MachineBlockEntity::load);
+    private final LiveSetting<Boolean> outriggers = fromEntity(false, MachineBlockEntity.class, MachineBlockEntity::outriggers);
+    private final LiveSetting<Boolean> deck = fromEntity(false, MachineBlockEntity.class, MachineBlockEntity::deck);
 
     public MachineScreen(BlockPos pos) {
-        super(Component.empty());
-        this.pos = pos;
+        super(pos, Component.empty());
     }
 
-    private void send() {
-        ModNetwork.CHANNEL.sendToServer(new ConfigureMachinePacket(pos, lift, tilt, load, outriggers, deck));
+    @Override
+    protected void send() {
+        ModNetwork.CHANNEL.sendToServer(new ConfigureMachinePacket(pos, lift.get(), tilt.get(), load.get(), outriggers.get(), deck.get()));
     }
 
     @Override
@@ -50,49 +48,36 @@ public class MachineScreen extends Screen {
     protected void init() {
         if (minecraft != null && minecraft.level != null && minecraft.level.getBlockEntity(pos) instanceof MachineBlockEntity be) {
             kind = be.kind();
-            lift = be.lift();
-            tilt = be.tilt();
-            load = be.load();
-            outriggers = be.outriggers();
-            deck = be.deck();
         }
+        super.init();
         int x = (width - W) / 2;
         int y = height / 2 - 52;
         String liftKey = kind == MachineKind.FORKLIFT ? "screen.stagetents.machine.fork_height" : "screen.stagetents.machine.platform_height";
-        addRenderableWidget(new Slider(x, y, 0, kind.liftSteps, lift, v -> Component.translatable(liftKey, metres(v)), v -> {
-            lift = v;
-            send();
-        }));
+        addRenderableWidget(new Slider(x, y, 0, kind.liftSteps, lift.get(), v -> Component.translatable(liftKey, metres(v)), v -> change(lift, v)));
         y += 24;
         if (kind.hasTilt()) {
-            addRenderableWidget(new Slider(x, y, MachineKind.TILT_MIN, MachineKind.TILT_MAX, tilt,
-                    v -> Component.translatable("screen.stagetents.machine.tilt", v), v -> {
-                tilt = v;
-                send();
-            }));
+            addRenderableWidget(new Slider(x, y, MachineKind.TILT_MIN, MachineKind.TILT_MAX, tilt.get(),
+                    v -> Component.translatable("screen.stagetents.machine.tilt", v), v -> change(tilt, v)));
             y += 24;
         }
         if (kind.hasLoad()) {
             addRenderableWidget(Button.builder(loadLabel(), b -> {
-                load = (load + 1) % MachineKind.LOADS.length;
+                change(load, (load.get() + 1) % MachineKind.LOADS.length);
                 b.setMessage(loadLabel());
-                send();
             }).bounds(x, y, W, 20).build());
             y += 24;
         }
         if (kind.hasOutriggers()) {
-            addRenderableWidget(Button.builder(toggle("outriggers", outriggers), b -> {
-                outriggers = !outriggers;
-                b.setMessage(toggle("outriggers", outriggers));
-                send();
+            addRenderableWidget(Button.builder(toggle("outriggers", outriggers.get()), b -> {
+                change(outriggers, !outriggers.get());
+                b.setMessage(toggle("outriggers", outriggers.get()));
             }).bounds(x, y, W, 20).build());
             y += 24;
         }
         if (kind.hasDeck()) {
-            addRenderableWidget(Button.builder(toggle("deck", deck), b -> {
-                deck = !deck;
-                b.setMessage(toggle("deck", deck));
-                send();
+            addRenderableWidget(Button.builder(toggle("deck", deck.get()), b -> {
+                change(deck, !deck.get());
+                b.setMessage(toggle("deck", deck.get()));
             }).bounds(x, y, W, 20).build());
             y += 24;
         }
@@ -106,7 +91,7 @@ public class MachineScreen extends Screen {
 
     private Component loadLabel() {
         return Component.translatable("screen.stagetents.machine.load",
-                Component.translatable("screen.stagetents.machine.load." + MachineKind.LOADS[load]));
+                Component.translatable("screen.stagetents.machine.load." + MachineKind.LOADS[load.get()]));
     }
 
     private static Component toggle(String what, boolean on) {
@@ -118,11 +103,6 @@ public class MachineScreen extends Screen {
         renderBackground(g);
         g.drawCenteredString(font, getTitle(), width / 2, height / 2 - 72, 0xFFFFFF);
         super.render(g, mouseX, mouseY, partialTick);
-    }
-
-    @Override
-    public boolean isPauseScreen() {
-        return false;
     }
 
     private static final class Slider extends AbstractSliderButton {
