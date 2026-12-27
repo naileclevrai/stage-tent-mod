@@ -29,9 +29,9 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Mist cannon on a chequer-plate skid, two blocks wide, with the mouth in the block it faces.
@@ -45,8 +45,11 @@ public class WaterCannonBlock extends MultiPropBlock implements EntityBlock {
     public static final IntegerProperty PITCH = IntegerProperty.create("pitch", 0, MAX);
     private static final double[] SKID = {0.3, 0, 0.3, 16.8, 6.7, 15.7};
 
-    /** pitch, facing and pan share one collision box. Pan is not a block property, so this is filled as it is used. */
-    private final Map<Integer, VoxelShape> shapes = new HashMap<>();
+    /**
+     * pitch, facing and pan share one collision box. Pan is not a block property, so this is filled as it is used,
+     * by the server and the render thread of a single player world alike.
+     */
+    private final Map<Integer, VoxelShape> shapes = new ConcurrentHashMap<>();
 
     public WaterCannonBlock(Properties props) {
         super(props, Spec.of(true, DyeColor.BLUE, SKID), new int[][]{{0, 0}});
