@@ -57,6 +57,7 @@ public class DrunkennessEffect extends MobEffect {
         if (clock % stumbleEvery == 0 && entity.onGround() && entity.getRandom().nextFloat() < 0.8F) {
             double angle = entity.getRandom().nextDouble() * Math.PI * 2.0;
             entity.knockback(0.14, Math.sin(angle), Math.cos(angle));
+            entity.hurtMarked = true; // players move themselves: without this only the others are told of the push
         }
     }
 
