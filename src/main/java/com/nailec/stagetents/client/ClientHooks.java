@@ -5,6 +5,7 @@ import com.nailec.stagetents.furniture.AccessBadgeItem;
 import com.nailec.stagetents.furniture.TurnstileBlockEntity;
 import com.nailec.stagetents.tent.TentShape;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -27,10 +28,13 @@ public final class ClientHooks {
     public static void playGenerator(Level level, BlockPos pos) {
         BlockPos key = pos.immutable();
         GeneratorSoundInstance existing = GENERATORS.get(key);
-        if (existing != null && !existing.isStopped()) return;
+        SoundManager sounds = Minecraft.getInstance().getSoundManager();
+        // Leaving a world or reloading the sounds drops every sound without stopping it: ask the game, not the sound.
+        if (existing != null && !existing.isStopped() && sounds.isActive(existing)) return;
+        GENERATORS.values().removeIf(s -> s.isStopped() || !sounds.isActive(s));
         GeneratorSoundInstance sound = new GeneratorSoundInstance(level, key);
         GENERATORS.put(key, sound);
-        Minecraft.getInstance().getSoundManager().play(sound);
+        sounds.play(sound);
     }
 
     public static void stopGenerator(BlockPos pos) {
