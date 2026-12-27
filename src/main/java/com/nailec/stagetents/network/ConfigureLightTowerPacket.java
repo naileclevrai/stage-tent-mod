@@ -33,7 +33,11 @@ public record ConfigureLightTowerPacket(BlockPos pos, int height, int tilt, int 
         BlockState state = player.level().getBlockState(pos);
         if (!(state.getBlock() instanceof LightTowerBlock)) return;
         LightTowerBlock.applyHeight(player.level(), pos, state, height);
-        state = player.level().getBlockState(pos);
-        if (player.level().getBlockEntity(pos) instanceof LightTowerBlockEntity tower) tower.configure(yaw, tilt);
+        boolean raised = state != player.level().getBlockState(pos);
+        // A slider sends every move of the mouse: the lights are only placed again when something changed.
+        if (player.level().getBlockEntity(pos) instanceof LightTowerBlockEntity tower && (raised
+                || tower.yaw() != LightTowerBlockEntity.snapYaw(yaw) || tower.tilt() != LightTowerBlockEntity.snapTilt(tilt))) {
+            tower.configure(yaw, tilt);
+        }
     }
 }
