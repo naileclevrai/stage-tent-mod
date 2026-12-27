@@ -18,6 +18,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -50,6 +55,8 @@ public class TurnstileBlockEntity extends BlockEntity {
     private float base, shown, prevShown;
     private UUID pusher;
     private int side;
+    /** The side each body near the arm came from. One close behind another is past the arm when its turn comes. */
+    private final Map<UUID, Integer> cameFrom = new HashMap<>();
     private boolean committed;
 
     public TurnstileBlockEntity(BlockPos pos, BlockState state) {
@@ -162,19 +169,30 @@ public class TurnstileBlockEntity extends BlockEntity {
         double cx = worldPosition.getX() + 0.5, cz = worldPosition.getZ() + 0.5;
         LivingEntity best = null;
         double bestAlong = 0, bestAbs = Double.MAX_VALUE;
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(worldPosition).inflate(0.3, 0, 0.3))) {
+        Lane engaged = null;
+        List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class, new AABB(worldPosition).inflate(0.3, 0, 0.3));
+        if (near.isEmpty()) {
+            cameFrom.clear();
+            return null;
+        }
+        Set<UUID> here = new HashSet<>();
+        for (LivingEntity e : near) {
             if (!e.isAlive() || e.isSpectator()) continue;
             double ox = e.getX() - cx, oz = e.getZ() - cz;
             double across = ox * right.getStepX() + oz * right.getStepZ();
             double along = ox * facing.getStepX() + oz * facing.getStepZ();
             if (across < -0.2 || Math.abs(along) > 0.8) continue;
-            if (e.getUUID().equals(pusher)) return new Lane(e, along);
+            here.add(e.getUUID());
+            cameFrom.putIfAbsent(e.getUUID(), along < 0 ? -1 : 1);
+            if (e.getUUID().equals(pusher)) engaged = new Lane(e, along);
             if (Math.abs(along) < bestAbs) {
                 best = e;
                 bestAlong = along;
                 bestAbs = Math.abs(along);
             }
         }
+        cameFrom.keySet().retainAll(here);
+        if (engaged != null) return engaged;
         return best == null ? null : new Lane(best, bestAlong);
     }
 
@@ -191,7 +209,7 @@ public class TurnstileBlockEntity extends BlockEntity {
         }
         if (!lane.body.getUUID().equals(pusher)) {
             pusher = lane.body.getUUID();
-            side = lane.along < 0 ? -1 : 1;
+            side = cameFrom.getOrDefault(pusher, lane.along < 0 ? -1 : 1);
             committed = false;
         }
     }

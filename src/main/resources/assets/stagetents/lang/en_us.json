@@ -348,6 +348,7 @@
   "message.stagetents.turnstile_locked": "Access closed",
   "message.stagetents.turnstile_need_badge": "Present an access badge",
   "message.stagetents.turnstile_denied": "This badge does not open this turnstile",
+  "message.stagetents.turnstile_wait": "Already open for one person: show your badge once it has closed",
   "message.stagetents.turnstile_granted": "Access granted",
   "message.stagetents.turnstile_saved": "Turnstile updated",
   "message.stagetents.badge_saved": "Badge programmed",

@@ -182,6 +182,9 @@ public class TurnstileBlock extends HorizontalDirectionalBlock implements Entity
             level.setBlock(pos, state.setValue(OPEN, true), Block.UPDATE_ALL);
             if (be.clicks()) level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.BLOCKS, 0.6F, 1.9F);
             player.displayClientMessage(Component.translatable("message.stagetents.turnstile_granted"), true);
+        } else if (mode == Mode.BADGE && !state.getValue(POWERED) && player.getItemInHand(hand).getItem() instanceof AccessBadgeItem) {
+            // Open for the badge before: this one is not read, and must be shown again.
+            player.displayClientMessage(Component.translatable("message.stagetents.turnstile_wait"), true);
         }
         return InteractionResult.CONSUME;
     }
