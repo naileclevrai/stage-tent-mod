@@ -148,7 +148,7 @@ public class GuideRailBlock extends FurnitureBlock {
         int z0 = chunk.getPos().getMinBlockZ();
         for (LevelChunkSection section : chunk.getSections()) {
             int y0 = sectionY++ << 4;
-            if (section.hasOnlyAir()) continue;
+            if (section.hasOnlyAir() || !section.maybeHas(s -> s.getBlock() instanceof GuideRailBlock)) continue;
             for (int y = 0; y < 16; y++) {
                 for (int z = 0; z < 16; z++) {
                     for (int x = 0; x < 16; x++) {

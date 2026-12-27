@@ -79,9 +79,15 @@ public class ControlTowerBlockEntity extends BlockEntity {
     }
 
     public void configure(int baysW, int baysD, int levels, boolean roof, boolean skirt, boolean gear) {
-        this.baysW = Mth.clamp(baysW, ControlTowerBlock.MIN_BAYS, ControlTowerBlock.MAX_WIDTH);
-        this.baysD = Mth.clamp(baysD, ControlTowerBlock.MIN_BAYS, ControlTowerBlock.MAX_DEPTH);
-        this.levels = Mth.clamp(levels, ControlTowerBlock.MIN_LEVELS, ControlTowerBlock.MAX_LEVELS);
+        baysW = Mth.clamp(baysW, ControlTowerBlock.MIN_BAYS, ControlTowerBlock.MAX_WIDTH);
+        baysD = Mth.clamp(baysD, ControlTowerBlock.MIN_BAYS, ControlTowerBlock.MAX_DEPTH);
+        levels = Mth.clamp(levels, ControlTowerBlock.MIN_LEVELS, ControlTowerBlock.MAX_LEVELS);
+        // A slider sends every move of the mouse, most of them with the same value.
+        if (baysW == this.baysW && baysD == this.baysD && levels == this.levels
+                && roof == this.roof && skirt == this.skirt && gear == this.gear) return;
+        this.baysW = baysW;
+        this.baysD = baysD;
+        this.levels = levels;
         this.roof = roof;
         this.skirt = skirt;
         this.gear = gear;
