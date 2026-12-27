@@ -16,6 +16,9 @@ import net.minecraft.world.phys.Vec3;
 
 /** Invisible mount used to sit on chairs and bleachers. Disappears as soon as nobody sits on it. */
 public class SeatEntity extends Entity {
+    /** The block this seat belongs to. A bench may stick out into the next block. */
+    private BlockPos home;
+
     public SeatEntity(EntityType<? extends SeatEntity> type, Level level) {
         super(type, level);
         noPhysics = true;
@@ -26,9 +29,11 @@ public class SeatEntity extends Entity {
      * somebody already sits there.
      */
     public static boolean sit(Level level, BlockPos pos, double ox, double seatHeight, double oz, Player player) {
-        if (!level.getEntitiesOfClass(SeatEntity.class, new AABB(pos)).isEmpty()) return false;
+        Vec3 at = new Vec3(pos.getX() + 0.5 + ox, pos.getY() + seatHeight, pos.getZ() + 0.5 + oz);
+        if (!level.getEntitiesOfClass(SeatEntity.class, new AABB(pos).minmax(new AABB(at, at)).inflate(0.1), s -> pos.equals(s.home)).isEmpty()) return false;
         SeatEntity seat = new SeatEntity(ModRegistry.SEAT.get(), level);
-        seat.setPos(pos.getX() + 0.5 + ox, pos.getY() + seatHeight, pos.getZ() + 0.5 + oz);
+        seat.home = pos.immutable();
+        seat.setPos(at);
         level.addFreshEntity(seat);
         return player.startRiding(seat);
     }
@@ -36,7 +41,7 @@ public class SeatEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide && (getPassengers().isEmpty() || level().getBlockState(blockPosition()).isAir())) {
+        if (!level().isClientSide && (getPassengers().isEmpty() || level().getBlockState(home == null ? blockPosition() : home).isAir())) {
             discard();
         }
     }
