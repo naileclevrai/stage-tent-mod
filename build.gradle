@@ -113,3 +113,9 @@ tasks.register('dumpMachine', JavaExec) {
             project.findProperty('rise') ?: "0", project.findProperty('tilt') ?: "0", project.findProperty('load') ?: "0",
             project.findProperty('out') ?: "0", project.findProperty('deck') ?: "0"]
 }
+
+// Dev only: two people on the same settings screen (./gradlew checkSettings).
+tasks.register('checkSettings', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.nailec.stagetents.client.SettingsCheck'
+}

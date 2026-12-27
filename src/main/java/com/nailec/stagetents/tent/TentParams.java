@@ -197,6 +197,15 @@ public final class TentParams {
         return t;
     }
 
+    /** The tent as {@code theirs}, plus what {@code mine} changed since {@code base}: two people can edit the same tent. */
+    public static TentParams merge(TentParams base, TentParams mine, TentParams theirs) {
+        CompoundTag was = base.save(), now = mine.save(), out = theirs.save();
+        for (String key : now.getAllKeys()) {
+            if (!now.get(key).equals(was.get(key))) out.put(key, now.get(key));
+        }
+        return load(out, mine.type);
+    }
+
     /** Loads params for a tent of type {@code type}; missing keys fall back to that type's defaults. */
     public static TentParams load(CompoundTag t, TentType type) {
         TentParams p = type.defaults();

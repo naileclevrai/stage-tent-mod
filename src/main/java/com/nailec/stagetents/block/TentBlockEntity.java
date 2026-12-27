@@ -29,6 +29,8 @@ public class TentBlockEntity extends BlockEntity {
     private static final int SILENT = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     private TentParams params;
+    /** What the world last said, on the client: {@link #params} may be the preview of an open settings screen. */
+    private TentParams known;
     private TentShape shape;
     private AABB renderBounds;
     /**
@@ -75,8 +77,14 @@ public class TentBlockEntity extends BlockEntity {
         return shape;
     }
 
+    /** The settings without any preview. */
+    public TentParams knownParams() {
+        return known == null ? params : known;
+    }
+
     /** Client preview from the settings screen: swaps the params without touching the world. */
     public void previewParams(TentParams p) {
+        if (known == null) known = params;
         setParams(p);
         clientVersion++;
     }
@@ -216,6 +224,7 @@ public class TentBlockEntity extends BlockEntity {
         super.load(tag);
         if (tag.contains("Tent")) {
             params = TentParams.load(tag.getCompound("Tent"), type());
+            known = params;
             shape = null;
         }
         if (tag.contains("Placed")) {

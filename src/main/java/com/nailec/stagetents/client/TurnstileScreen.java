@@ -13,6 +13,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
+import java.util.Objects;
 import java.util.function.IntConsumer;
 
 /** Turnstile settings, opened by sneaking with the rigging wrench. */
@@ -20,6 +21,8 @@ public class TurnstileScreen extends Screen {
     private static final int W = 232;
 
     private final TurnstileBlockEntity be;
+    /** The settings this screen was opened on. */
+    private final Settings opened;
     private TurnstileBlock.Mode mode;
     private boolean oneWay;
     private String accessId;
@@ -31,16 +34,25 @@ public class TurnstileScreen extends Screen {
     private boolean resetCount;
     private EditBox idBox;
 
+    private record Settings(TurnstileBlock.Mode mode, boolean oneWay, String accessId, int holdSeconds,
+                            boolean closeOnPass, boolean clicks, boolean pulseOut) {
+        static Settings of(TurnstileBlockEntity be) {
+            return new Settings(be.getBlockState().getValue(TurnstileBlock.MODE), be.oneWay(), be.accessId(),
+                    be.holdTicks() / 20, be.closeOnPass(), be.clicks(), be.pulseOut());
+        }
+    }
+
     public TurnstileScreen(TurnstileBlockEntity be) {
         super(Component.translatable("screen.stagetents.turnstile.title"));
         this.be = be;
-        mode = be.getBlockState().getValue(TurnstileBlock.MODE);
-        oneWay = be.oneWay();
-        accessId = be.accessId();
-        holdSeconds = be.holdTicks() / 20;
-        closeOnPass = be.closeOnPass();
-        clicks = be.clicks();
-        pulseOut = be.pulseOut();
+        opened = Settings.of(be);
+        mode = opened.mode;
+        oneWay = opened.oneWay;
+        accessId = opened.accessId;
+        holdSeconds = opened.holdSeconds;
+        closeOnPass = opened.closeOnPass;
+        clicks = opened.clicks;
+        pulseOut = opened.pulseOut;
         passages = be.passages();
     }
 
@@ -107,9 +119,18 @@ public class TurnstileScreen extends Screen {
         return Component.translatable(resetCount ? "screen.stagetents.turnstile.reset_done" : "screen.stagetents.turnstile.reset", passages);
     }
 
+    /** What was changed here, or the turnstile's own value: somebody else may have set it since. */
+    private static <T> T pick(T chosen, T opened, T now) {
+        return Objects.equals(chosen, opened) ? now : chosen;
+    }
+
     private void apply() {
-        ModNetwork.CHANNEL.sendToServer(new ConfigureTurnstilePacket(be.getBlockPos(), mode.ordinal(), oneWay,
-                accessId, holdSeconds, closeOnPass, clicks, pulseOut, resetCount));
+        Settings now = Settings.of(be);
+        ModNetwork.CHANNEL.sendToServer(new ConfigureTurnstilePacket(be.getBlockPos(),
+                pick(mode, opened.mode, now.mode).ordinal(), pick(oneWay, opened.oneWay, now.oneWay),
+                pick(accessId, opened.accessId, now.accessId), pick(holdSeconds, opened.holdSeconds, now.holdSeconds),
+                pick(closeOnPass, opened.closeOnPass, now.closeOnPass), pick(clicks, opened.clicks, now.clicks),
+                pick(pulseOut, opened.pulseOut, now.pulseOut), resetCount));
         onClose();
     }
 
