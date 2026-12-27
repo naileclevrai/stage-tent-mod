@@ -348,6 +348,7 @@
   "message.stagetents.turnstile_locked": "Accès fermé",
   "message.stagetents.turnstile_need_badge": "Présentez un badge d'accès",
   "message.stagetents.turnstile_denied": "Ce badge n'ouvre pas ce tourniquet",
+  "message.stagetents.turnstile_wait": "Déjà ouvert pour une personne : présentez votre badge une fois refermé",
   "message.stagetents.turnstile_granted": "Accès autorisé",
   "message.stagetents.turnstile_saved": "Tourniquet réglé",
   "message.stagetents.badge_saved": "Badge programmé",
